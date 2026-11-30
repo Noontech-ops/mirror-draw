@@ -3,7 +3,7 @@
 class DrawEngine {
   constructor(canvas) {
     this.canvas = canvas;
-    this.ctx = canvas.getContext('2d');
+    this.ctx = canvas.getContext('2d', { willReadFrequently: true });
     this.foldCount = 4;
     this.mirror = true;
     this.brushSize = 8;
@@ -153,7 +153,8 @@ class DrawEngine {
     const angleStep = Math.PI / (this.mirror ? this.foldCount : this.foldCount / 2 || this.foldCount);
 
     ctx.save();
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+    const isLightBg = this._isLightBackground();
+    ctx.strokeStyle = isLightBg ? 'rgba(0, 0, 0, 0.15)' : 'rgba(255, 255, 255, 0.12)';
     ctx.lineWidth = 1;
     ctx.setLineDash([6, 8]);
 
@@ -169,10 +170,18 @@ class DrawEngine {
 
     ctx.beginPath();
     ctx.arc(cx, cy, 3, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
+    ctx.fillStyle = isLightBg ? 'rgba(0, 0, 0, 0.2)' : 'rgba(255, 255, 255, 0.25)';
     ctx.fill();
 
     ctx.restore();
+  }
+
+  _isLightBackground() {
+    const hex = this.bgColor.replace('#', '');
+    const r = parseInt(hex.substring(0, 2), 16);
+    const g = parseInt(hex.substring(2, 4), 16);
+    const b = parseInt(hex.substring(4, 6), 16);
+    return (0.299 * r + 0.587 * g + 0.114 * b) > 128;
   }
 
   fillBackground() {

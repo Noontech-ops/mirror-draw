@@ -1,6 +1,10 @@
 'use strict';
 
 (function () {
+  if (!document.documentElement.getAttribute('data-theme')) {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  }
+
   const canvas = document.getElementById('draw-canvas');
   const engine = new DrawEngine(canvas);
   const history = new History(canvas);
@@ -151,12 +155,21 @@
     refreshGuidelines();
   }
 
-  function refreshGuidelines() {
-    // Redraw: restore last history state, then overlay guidelines
+  function restoreCleanState() {
     if (history.undoStack.length > 0) {
-      const current = history.undoStack[history.undoStack.length - 1];
-      engine.ctx.putImageData(current, 0, 0);
+      engine.ctx.putImageData(history.undoStack[history.undoStack.length - 1], 0, 0);
     }
+  }
+
+  function saveCleanState() {
+    history.save();
+    if (engine.showGuidelines) {
+      engine.drawGuidelines();
+    }
+  }
+
+  function refreshGuidelines() {
+    restoreCleanState();
     if (engine.showGuidelines) {
       engine.drawGuidelines();
     }
@@ -225,7 +238,7 @@
   function toggleTheme() {
     const root = document.documentElement;
     const current = root.getAttribute('data-theme');
-    if (current === 'dark') {
+    if (!current || current === 'dark') {
       root.setAttribute('data-theme', 'light');
     } else {
       root.setAttribute('data-theme', 'dark');
@@ -257,10 +270,7 @@
     primaryPointerId = e.pointerId;
     canvas.setPointerCapture(e.pointerId);
 
-    // Strip guidelines before drawing
-    if (engine.showGuidelines && history.undoStack.length > 0) {
-      engine.ctx.putImageData(history.undoStack[history.undoStack.length - 1], 0, 0);
-    }
+    restoreCleanState();
 
     isDrawing = true;
     const pos = getCanvasPos(e);
@@ -293,16 +303,7 @@
     }
 
     if (committed) {
-      // Save state without guidelines
-      if (engine.showGuidelines) {
-        const withGuidelines = engine.ctx.getImageData(0, 0, engine.canvas.width, engine.canvas.height);
-        // Temporarily remove guidelines for clean save
-        // We actually need to save the state WITH drawing but WITHOUT guidelines
-        // The drawing is already there, guidelines were just drawn
-        // We'll save the current state including guidelines — when we restore, we redraw guidelines fresh
-      }
-      // Save the state as-is; on restore we'll strip and redraw guidelines
-      history.save();
+      saveCleanState();
     }
   }
 

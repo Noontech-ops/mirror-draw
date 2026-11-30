@@ -3,7 +3,7 @@
 class History {
   constructor(canvas, maxStates = 50) {
     this.canvas = canvas;
-    this.ctx = canvas.getContext('2d');
+    this.ctx = canvas.getContext('2d', { willReadFrequently: true });
     this.maxStates = maxStates;
     this.undoStack = [];
     this.redoStack = [];
